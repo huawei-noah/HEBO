@@ -181,13 +181,11 @@ class GeneralBO(AbstractOptimizer):
 
     def get_pf(self, y: np.ndarray, return_optimal=False) -> pd.DataFrame:
         feasible = (y[:, self.num_obj:] <= 0).all(axis=1)
-        y = y[feasible].copy()
-        y_obj = y[:, : self.num_obj]
+        optimal = np.zeros(len(feasible), dtype=bool)
         if feasible.any():
+            y_obj = y[feasible, : self.num_obj]
             dom_mat = Dominator().calc_domination_matrix(y_obj, None)
-            optimal = (dom_mat >= 0).all(axis=1)
-        else:
-            optimal = feasible
+            optimal[feasible] = (dom_mat >= 0).all(axis=1)
 
         if not return_optimal:
             return y[optimal].copy()

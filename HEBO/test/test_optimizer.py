@@ -193,3 +193,22 @@ def test_best_xy(opt_cls):
 
     assert isinstance(opt.best_x, pd.DataFrame)
     assert isinstance(opt.best_y, float) or isinstance(opt.best_y, np.ndarray)
+
+
+def test_general_bo_best_x_and_get_pf_with_infeasible_rows():
+    space = DesignSpace().parse([{'name': 'x', 'type': 'num', 'lb': 0, 'ub': 1}])
+    opt = GeneralBO(space, num_obj=2, num_constr=1, rand_sample=4)
+    X = pd.DataFrame({'x': [0.1, 0.2, 0.3, 0.4]})
+    # Row 0: infeasible (c > 0), Row 1: feasible pareto, Row 2: feasible dominated, Row 3: infeasible
+    y = np.array([
+        [0.0, 0.0, 1.0],
+        [1.0, 2.0, -0.5],
+        [2.0, 3.0, -0.1],
+        [0.5, 0.5, 0.2],
+    ])
+    opt.observe(X, y)
+    mask = opt.get_pf(opt.y, return_optimal=True)
+    assert mask.shape == (4,)
+    assert np.array_equal(mask, np.array([False, True, False, False]))
+    assert opt.best_x['x'].tolist() == [0.2]
+    assert np.array_equal(opt.best_y, y[[1]])
